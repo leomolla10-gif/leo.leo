@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivial SMR: El Microprocesador y Refrigeración</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #1e293b;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 {
+            color: #38bdf8;
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+        .quiz-card {
+            margin-bottom: 20px;
+        }
+        .question {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        button.option-btn {
+            background-color: #334155;
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            transition: background 0.2s;
+        }
+        button.option-btn:hover:not(:disabled) {
+            background-color: #475569;
+        }
+        button.option-btn.correct {
+            background-color: #16a34a !important;
+        }
+        button.option-btn.incorrect {
+            background-color: #dc2626 !important;
+        }
+        #next-btn {
+            background-color: #0284c7;
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 15px;
+            display: none;
+        }
+        #next-btn:hover {
+            background-color: #0369a1;
+        }
+        .score-board {
+            text-align: center;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <h1>1º SMR - Montaje y Mantenimiento de Equipos</h1>
+    <div id="quiz-container">
+        <div class="quiz-card">
+            <div id="question-text" class="question">Cargando pregunta...</div>
+            <div id="options-container" class="options"></div>
+        </div>
+        <button id="next-btn" onclick="siguientePregunta()">Siguiente Pregunta</button>
+    </div>
+</div>
+
+<script>
+    const preguntas = [
+        {
+            pregunta: "1. ¿Qué bloque del modelo de Von Neumann actúa como la 'calculadora' haciendo cuentas matemáticas y comparaciones lógicas?",
+            opciones: [
+                "Unidad de Control (UC)",
+                "Unidad Aritmético-Lógica (ALU)",
+                "Registros internos",
+                "Memoria Caché L3"
+            ],
+            correcta: 1
+        },
+        {
+            pregunta: "2. En el taller te encuentras con un procesador que tiene pines metálicos dorados por debajo (tipo cepillo). ¿De qué encapsulado se trata?",
+            opciones: [
+                "LGA (Land Grid Array)",
+                "BGA (Ball Grid Array)",
+                "PGA (Pin Grid Array)",
+                "IHS (Integrated Heat Spreader)"
+            ],
+            correcta: 2
+        },
+        {
+            pregunta: "3. Un cliente trae un procesador Intel con sufijo 'F' (ej. i5-13400F). ¿Qué advertencia debes darle obligatoriamente?",
+            opciones: [
+                "Que viene desbloqueado para hacer Overclocking extremo.",
+                "Que consume ultra poco voltaje para portátiles.",
+                "Que no tiene gráficos integrados y necesita una tarjeta gráfica dedicada.",
+                "Que lleva memoria caché 3D apilada."
+            ],
+            correcta: 2
+        },
+        {
+            pregunta: "4. ¿Cuál es la función principal del difusor térmico integrado (IHS - chapa metálica superior)?",
+            opciones: [
+                "Aumentar los Gigahercios del procesador automáticamente.",
+                "Proteger el frágil silicio y repartir el calor hacia el disipador exterior.",
+                "Conectar los buses de datos directamente con la memoria RAM.",
+                "Evitar que la placa base sufra cortocircuitos por estática."
+            ],
+            correcta: 1
+        },
+        {
+            pregunta: "5. ¿Qué bus de la CPU es estrictamente UNIDIRECCIONAL (solo va de la CPU hacia la memoria)?",
+            opciones: [
+                "Bus de Datos",
+                "Bus de Control",
+                "Bus de Direcciones",
+                "Bus PCI Express"
+            ],
+            correcta: 2
+        },
+        {
+            pregunta: "6. Si aplicas una capa exageradamente gruesa de pasta térmica entre el procesador y el disipador, ¿qué ocurre?",
+            opciones: [
+                "Refrigera mucho mejor porque hay más material conductor.",
+                "Actúa como una manta térmica que frena el paso del calor en lugar de ayudar.",
+                "Provoca un cortocircuito inmediato en el zócalo ZIF.",
+                "El procesador sube de frecuencia automáticamente."
+            ],
+            correcta: 1
+        }
+    ];
+
+    let indiceActual = 0;
+    let puntuacion = 0;
+    let respondido = false;
+
+    function cargarPregunta() {
+        respondido = false;
+        document.getElementById('next-btn').style.display = 'none';
+        const q = preguntas[indiceActual];
+        document.getElementById('question-text').innerText = q.pregunta;
+        
+        const opcionesContainer = document.getElementById('options-container');
+        opcionesContainer.innerHTML = '';
+        
+        q.opciones.forEach((opcion, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opcion;
+            btn.onclick = () => seleccionarOpcion(index, btn);
+            opcionesContainer.appendChild(btn);
+        });
+    }
+
+    function seleccionarOpcion(indexSeleccionado, boton) {
+        if (respondido) return;
+        respondido = true;
+        
+        const q = preguntas[indiceActual];
+        const botones = document.querySelectorAll('.option-btn');
+        
+        if (indexSeleccionado === q.correcta) {
+            boton.classList.add('correct');
+            puntuacion++;
+        } else {
+            boton.classList.add('incorrect');
+            botones[q.correcta].classList.add('correct');
+        }
+        
+        botones.forEach(b => b.disabled = true);
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function siguientePregunta() {
+        indiceActual++;
+        if (indiceActual < preguntas.length) {
+            cargarPregunta();
+        } else {
+            mostrarResultados();
+        }
+    }
+
+    function mostrarResultados() {
+        const app = document.getElementById('app');
+        app.innerHTML = `
+            <h1>¡Juego Completado! 🎉</h1>
+            <div class="score-board">
+                <p>Has acertado <strong>${puntuacion}</strong> de <strong>${preguntas.length}</strong> preguntas.</p>
+                <p>${puntuacion >= 5 ? "¡Excelente nivel de taller! Estás listo para el examen de MME." : "¡Buen intento! Repasa un poco los apuntes y vuelve a probar."}</p>
+                <button id="next-btn" style="display:block;" onclick="location.reload()">Jugar de nuevo</button>
+            </div>
+        `;
+    }
+
+    cargarPregunta();
+</script>
+
+</body>
+</html>
